@@ -10,26 +10,26 @@ defmodule ContextBot.Repo.Migrations.CreateAnthropicResponseEnvelopes do
 
     create index(:api_budget_entries, [:research_claim_token])
 
-    create table(:anthropic_response_envelopes) do
-      add :invocation_id, references(:invocations, on_delete: :delete_all), null: false
-      add :budget_entry_id, references(:api_budget_entries, on_delete: :delete_all)
-      add :attempt_key, :text
-
-      add :kind, :text,
-        check: %{
-          name: "anthropic_response_envelopes_kind_check",
-          expr: "kind IS NULL OR kind IN (#{quoted_values(@kinds)})"
-        }
-
-      add :status, :integer
-      add :metadata_blob, :binary, null: false
-      add :raw_body, :binary, null: false
-      add :received_at, :utc_datetime_usec
-      add :duration_ms, :integer
-      add :storage_bytes, :integer, null: false
-
-      timestamps(type: :utc_datetime_usec)
-    end
+    execute """
+            CREATE TABLE "anthropic_response_envelopes" (
+              "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+              "invocation_id" INTEGER NOT NULL CONSTRAINT "anthropic_response_envelopes_invocation_id_fkey" REFERENCES "invocations"("id") ON DELETE CASCADE,
+              "budget_entry_id" INTEGER CONSTRAINT "anthropic_response_envelopes_budget_entry_id_fkey" REFERENCES "api_budget_entries"("id") ON DELETE CASCADE,
+              "attempt_key" TEXT,
+              "kind" TEXT CONSTRAINT "anthropic_response_envelopes_kind_check" CHECK (kind IS NULL OR kind IN (#{quoted_values(@kinds)})),
+              "status" INTEGER,
+              "metadata_blob" BLOB NOT NULL,
+              "raw_body" BLOB NOT NULL,
+              "received_at" TEXT,
+              "duration_ms" INTEGER,
+              "storage_bytes" INTEGER NOT NULL,
+              "inserted_at" TEXT NOT NULL,
+              "updated_at" TEXT NOT NULL
+            )
+            """,
+            """
+            DROP TABLE "anthropic_response_envelopes"
+            """
 
     create unique_index(:anthropic_response_envelopes, [:budget_entry_id])
     create unique_index(:anthropic_response_envelopes, [:attempt_key])

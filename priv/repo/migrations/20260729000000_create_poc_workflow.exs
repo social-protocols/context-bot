@@ -32,61 +32,46 @@ defmodule ContextBot.Repo.Migrations.CreatePocWorkflow do
   def up do
     Oban.Migration.up(version: 14)
 
-    create table(:invocations) do
-      add :invocation_uri, :text, null: false
-      add :notification_cid, :text, null: false
-      add :current_cid, :text, null: false
-      add :actor_did, :text, null: false
-      add :actor_handle, :text
-      add :raw_notification, :map, null: false
-      add :received_at, :utc_datetime_usec, null: false
-
-      add :status, :text,
-        null: false,
-        check: %{
-          name: "invocations_status_check",
-          expr: "status IN (#{quoted_values(@statuses)})"
-        }
-
-      add :stage, :text,
-        null: false,
-        check: %{
-          name: "invocations_stage_check",
-          expr: "stage IN (#{quoted_values(@statuses)})"
-        }
-
-      add :eligibility_method, :text
-      add :eligibility_evidence, :map
-      add :admitted_at, :utc_datetime_usec
-      add :defer_until, :utc_datetime_usec
-      add :raw_thread, :map
-      add :canonical_thread, :text
-      add :canonical_thread_version, :text
-      add :root_uri, :text
-      add :root_cid, :text
-      add :anthropic_messages, :map
-      add :anthropic_responses, :map, null: false, default: fragment("'[]'")
-      add :anthropic_attempt_sequence, :integer, null: false, default: 0
-      add :anthropic_usage, :map
-      add :selected_reply, :text
-      add :reply_validation, :map
-      add :reply_rkey, :text
-      add :reply_record, :map
-      add :reply_uri, :text
-      add :reply_cid, :text
-
-      add :failure_category, :text,
-        check: %{
-          name: "invocations_failure_category_check",
-          expr:
-            "failure_category IS NULL OR failure_category IN (#{quoted_values(@failure_categories)})"
-        }
-
-      add :failure_detail, :map
-      add :completed_at, :utc_datetime_usec
-
-      timestamps(type: :utc_datetime_usec)
-    end
+    # Column-level CHECKs via CREATE TABLE: ecto_sql 3.15 rejects :check on
+    # add/3, and SQLite 3.45 cannot ALTER TABLE ADD CONSTRAINT.
+    execute """
+    CREATE TABLE "invocations" (
+      "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+      "invocation_uri" TEXT NOT NULL,
+      "notification_cid" TEXT NOT NULL,
+      "current_cid" TEXT NOT NULL,
+      "actor_did" TEXT NOT NULL,
+      "actor_handle" TEXT,
+      "raw_notification" TEXT NOT NULL,
+      "received_at" TEXT NOT NULL,
+      "status" TEXT NOT NULL CONSTRAINT "invocations_status_check" CHECK (status IN (#{quoted_values(@statuses)})),
+      "stage" TEXT NOT NULL CONSTRAINT "invocations_stage_check" CHECK (stage IN (#{quoted_values(@statuses)})),
+      "eligibility_method" TEXT,
+      "eligibility_evidence" TEXT,
+      "admitted_at" TEXT,
+      "defer_until" TEXT,
+      "raw_thread" TEXT,
+      "canonical_thread" TEXT,
+      "canonical_thread_version" TEXT,
+      "root_uri" TEXT,
+      "root_cid" TEXT,
+      "anthropic_messages" TEXT,
+      "anthropic_responses" TEXT DEFAULT '[]' NOT NULL,
+      "anthropic_attempt_sequence" INTEGER DEFAULT 0 NOT NULL,
+      "anthropic_usage" TEXT,
+      "selected_reply" TEXT,
+      "reply_validation" TEXT,
+      "reply_rkey" TEXT,
+      "reply_record" TEXT,
+      "reply_uri" TEXT,
+      "reply_cid" TEXT,
+      "failure_category" TEXT CONSTRAINT "invocations_failure_category_check" CHECK (failure_category IS NULL OR failure_category IN (#{quoted_values(@failure_categories)})),
+      "failure_detail" TEXT,
+      "completed_at" TEXT,
+      "inserted_at" TEXT NOT NULL,
+      "updated_at" TEXT NOT NULL
+    )
+    """
 
     create unique_index(:invocations, [:invocation_uri, :notification_cid])
     create unique_index(:invocations, [:reply_rkey])
