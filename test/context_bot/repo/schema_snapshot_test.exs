@@ -40,10 +40,7 @@ defmodule ContextBot.Repo.SchemaSnapshotTest do
       assert check_names(sql) == Enum.sort(names)
     end
 
-    early_source =
-      @early_migrations
-      |> Enum.map(&File.read!/1)
-      |> Enum.join("\n")
+    early_source = Enum.map_join(@early_migrations, "\n", &File.read!/1)
 
     rebuild_source = File.read!(@rebuild_migration)
 
